@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10263d">
+  <title>DTF Studio · Smart Sheet Builder</title>
+  <link rel="stylesheet" href="/dtf-studio/studio.css">
+  <script src="/dtf-studio/studio.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-brand">
+      <a id="builder-link" href="/" class="back-link">Smart Sheet Builder</a>
+      <h1>DTF Studio</h1>
+      <input id="art-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+    <button type="button" id="send" class="button quiet" hidden>Send to sheet</button>
+  </header>
+
+  <nav class="studio-menu-bar" aria-label="Studio menus">
+    <button type="button" aria-controls="panel-file" aria-pressed="true">File</button>
+    <button type="button" aria-controls="panel-presets" aria-pressed="false">Presets</button>
+    <button type="button" aria-controls="panel-adjustments" aria-pressed="false">Adjustments</button>
+    <button type="button" aria-controls="panel-halftone" aria-pressed="false">Halftone</button>
+    <button type="button" aria-controls="panel-print-prep" aria-pressed="false">Print Prep</button>
+    <button type="button" aria-controls="panel-help" aria-pressed="false">Help</button>
+  </nav>
+
+  <main class="studio">
+    <section class="preview-panel" aria-label="Artwork workspace">
+      <div class="studio-tools" role="group" aria-label="Canvas tools">
+        <button type="button" class="button tool" data-tool="pan" data-shortcut="h" aria-keyshortcuts="H" aria-pressed="true" aria-label="Pan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v6-4a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6h-1c-2 0-3.4-.8-4.5-2.3L4 14.5a1.6 1.6 0 0 1 2.4-2.1l.6.6"/></svg>
+        </button>
+        <button type="button" class="button tool" data-tool="pattern" data-shortcut="a" aria-keyshortcuts="A" aria-pressed="false" aria-label="Angle &amp; scale">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M4 20 18 6m-5 0h5v5m-6 9a8 8 0 0 0-2.3-5.7"/></svg>
+        </button>
+        <span class="tool-divider" aria-hidden="true"></span>
+        <button type="button" class="button tool" id="garment-tool" aria-label="Shirt preview color (T)" aria-keyshortcuts="T" aria-controls="garment-settings" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="shirt-icon-fill" fill="#10263d" d="m8 3-5.5 3.5 2.7 4.3L8 9.2V21h8V9.2l2.8 1.6 2.7-4.3L16 3c-.7 2.9-7.3 2.9-8 0Z"/></svg>
+        </button>
+        <button type="button" class="button tool" id="knockout-tool" aria-label="Knockout color" aria-controls="garment-settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <defs><pattern id="knockout-checks" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="white" stroke="none"/><path d="M0 0h2v2H0zM2 2h2v2H2z" fill="#bbc7d2" stroke="none"/></pattern></defs>
+            <rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="url(#knockout-checks)" stroke="none"/>
+            <path id="knockout-icon-fill" fill="#000000" fill-rule="evenodd" d="M6.5 3.5h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3ZM16 12a4 4 0 1 0-8 0 4 4 0 1 0 8 0Z"/>
+            <path class="knockout-off" d="m3 21 18-18"/>
+          </svg>
+        </button>
+        <button type="button" class="button tool" data-tool="sample" data-shortcut="i" aria-keyshortcuts="I" aria-pressed="false" aria-label="Pick ink">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6 4 4m-5-1 4 4M5 16l-1 4 4-1 7-7-3-3zm8-7 5-5a2.1 2.1 0 0 1 3 3l-5 5"/></svg>
+        </button>
+        <button type="button" class="button tool" data-tool="delete" data-shortcut="d" aria-keyshortcuts="D" aria-pressed="false" aria-label="Delete color">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c-1.5 2.5-5.5 7-5.5 11a5.5 5.5 0 1 0 11 0c0-4-4-8.5-5.5-11Z"/><path d="M10 14h4"/></svg>
+        </button>
+        <button type="button" class="button tool" data-tool="erase" data-shortcut="e" aria-keyshortcuts="E" aria-pressed="false" aria-label="Erase">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 15 9-10a2 2 0 0 1 2.8 0l5.3 5a2 2 0 0 1 .1 2.9L14 19H7l-4-4Zm11 4h7M7.5 10l8 7.5"/></svg>
+        </button>
+        <button type="button" class="button tool" data-tool="solid" data-shortcut="b" aria-keyshortcuts="B" aria-pressed="false" aria-label="Keep solid">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 7 3v5c0 4.1-2.8 7.6-7 9.5-4.2-1.9-7-5.4-7-9.5V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </button>
+        <span class="tool-divider" aria-hidden="true"></span>
+        <button type="button" class="button tool" id="undo-edit" aria-label="Undo" aria-keyshortcuts="Control+Z Meta+Z" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg>
+        </button>
+        <button type="button" class="button tool" id="redo-edit" aria-label="Redo" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y Meta+Y" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4m4-4H10a5 5 0 0 0 0 10h3"/></svg>
+        </button>
+        <button type="button" class="button tool" id="clear-eraser" aria-label="Clear strokes" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>
+        </button>
+      </div>
+      <div id="stage" class="stage" data-tool="pan" tabindex="0" aria-label="Artwork preview. Use arrow keys to pan, plus or minus to zoom.">
+        <canvas id="preview" aria-label="Preview of the prepared artwork"></canvas>
+        <div id="comparison-overlay" class="comparison-overlay" hidden>
+          <span id="compare-before" class="compare-label"></span>
+          <span id="compare-after" class="compare-label"></span>
+          <span class="compare-divider"></span>
+        </div>
+        <div id="brush-cursor" class="brush-cursor" hidden></div>
+        <div id="pattern-control" class="pattern-control" hidden>
+          <span class="pattern-pivot"></span>
+          <span id="pattern-guide" class="pattern-guide"></span>
+          <button id="pattern-handle" class="pattern-handle" type="button" aria-label="Adjust halftone angle and frequency. Use left and right for angle, up and down for frequency."><span aria-hidden="true">✥</span></button>
+          <output id="pattern-readout" class="pattern-readout" aria-hidden="true"></output>
+        </div>
+        <div id="stage-empty" class="stage-empty">
+          <button type="button" id="browse-canvas" class="button primary">Choose artwork</button>
+          <span>or drop a PNG, JPG or WebP here</span>
+        </div>
+      </div>
+      <div class="view-bar">
+        <label id="compare-slider" class="compare-slider" hidden>Comparison split
+          <input id="compare-split" type="range" min="5" max="95" value="50" aria-label="Comparison split, percent before">
+        </label>
+        <div class="segmented" role="group" aria-label="Preview background">
+          <button type="button" data-view="shirt" aria-pressed="true">Shirt</button>
+          <button type="button" data-view="transparent" aria-pressed="false">Transparency</button>
+          <button type="button" data-view="original" aria-pressed="false">Original</button>
+        </div>
+        <div class="zoom-tools" role="group" aria-label="Zoom">
+          <div class="segmented">
+            <button type="button" data-zoom="fit" aria-pressed="true">Fit</button>
+            <button type="button" data-zoom="0.5" aria-pressed="false">50%</button>
+            <button type="button" data-zoom="1" aria-pressed="false">100%</button>
+            <button type="button" data-zoom="2" aria-pressed="false">200%</button>
+          </div>
+          <label class="zoom-custom">Zoom <input id="zoom" type="range" min="5" max="400" step="1" value="100"></label>
+          <output id="zoom-label" aria-hidden="true">Fit</output>
+        </div>
+      </div>
+      <div class="studio-footer">
+        <p id="status" role="status">Open your artwork or load the sample.</p>
+        <p id="art-meta"></p>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Print controls">
+      <button type="button" id="back-to-artwork" class="button tool">↑ Back to canvas</button>
+      <section id="panel-file" class="inspector-panel" aria-labelledby="title-file">
+        <h2 id="title-file" class="panel-title" tabindex="-1">File</h2>
+        <div class="controls">
+          <p id="artwork-name" class="artwork-name" hidden></p>
+          <button type="button" class="button tool" id="open-art">Open artwork</button>
+          <button type="button" class="button tool" id="demo">Load sample</button>
+          <label class="field">Export scale
+            <select id="export-scale" aria-describedby="export-size">
+              <option value="100">1× (100%)</option>
+              <option value="150">1.5× (150%)</option>
+              <option value="200">2× (200%)</option>
+              <option value="300">3× (300%)</option>
+              <option value="400">4× (400%)</option>
+              <option value="custom">Custom percentage</option>
+            </select>
+          </label>
+          <label class="field" id="custom-export-scale" hidden>Size (% of print size)
+            <input id="export-percent" type="number" min="100" step="any" value="100" required aria-describedby="export-size">
+          </label>
+          <label class="field" id="upscale-detail-field" hidden>Upscale detail
+            <select id="upscale-detail">
+              <option value="sharp">Sharp edges (text &amp; logos)</option>
+              <option value="smooth">Smooth (photos &amp; gradients)</option>
+            </select>
+          </label>
+          <output class="print-note" id="export-size" for="export-scale export-percent print-width">Open artwork to see the export size.</output>
+          <button type="button" class="button tool" id="compare-upscale" aria-keyshortcuts="C" aria-pressed="false" disabled>Compare upscale</button>
+          <button type="button" class="button tool" id="fix-setting" hidden></button>
+          <button type="button" class="button primary" id="export" disabled>Export PNG</button>
+        </div>
+      </section>
+      <section id="panel-presets" class="inspector-panel" aria-labelledby="title-presets" hidden>
+        <h2 id="title-presets" class="panel-title" tabindex="-1">Presets</h2>
+        <div class="controls preset-status">
+            <p class="print-note" id="preset-guide"></p>
+            <button type="button" class="button tool" id="clear-preset" hidden>Clear preset</button>
+        </div>
+        <details class="control-group saved-setups">
+          <summary>Saved Setups</summary>
+          <form id="setup-form" class="controls">
+            <label class="field">Saved setup <select id="setup-list"></select></label>
+            <div class="preset-row">
+              <button type="button" class="button tool" id="setup-load" disabled>Load</button>
+              <button type="button" class="button tool" id="setup-delete" disabled>Delete</button>
+            </div>
+            <label class="field">Setup name <input id="setup-name" type="text" autocomplete="off" maxlength="48"></label>
+            <div class="preset-row"><button type="submit" class="button tool" id="setup-save">Save setup</button></div>
+          </form>
+        </details>
+        <details class="control-group" open>
+          <summary>Quick Presets</summary>
+          <div class="controls">
+            <div id="quick-presets" class="quick-preset-grid" role="group" aria-label="Halftone presets" aria-describedby="preset-guide"></div>
+          </div>
+        </details>
+      </section>
+      <section id="panel-adjustments" class="inspector-panel" aria-labelledby="title-adjustments" hidden>
+        <h2 id="title-adjustments" class="panel-title" tabindex="-1">Adjustments</h2>
+        <details id="garment-settings" class="control-group" open>
+          <summary>Garment &amp; Knockout</summary>
+          <div class="controls">
+            <label class="field">Output ink
+              <select id="ink-mode" aria-describedby="black-mode-help">
+                <option value="color">Artwork colors</option>
+                <option value="black">Black ink</option>
+              </select>
+            </label>
+            <p id="black-mode-help" class="print-note" hidden>Dark tones print black. Highlights fade into transparency.</p>
+            <label class="field">Shirt preview color <input id="shirt" type="color" value="#10263d"></label>
+            <div id="shirt-swatches" class="shirt-swatches" role="group" aria-label="Shirt colors"></div>
+            <label class="check"><input id="separate-shirt" type="checkbox" checked> Preview with a separate shirt color</label>
+            <label class="field knockout-field">Knockout color <input id="knockout" type="color" value="#000000"></label>
+            <div class="preset-row" role="group" aria-label="Knockout presets">
+              <button type="button" class="button tool" data-color="#000000">Black</button>
+              <button type="button" class="button tool" data-color="#ffffff">White</button>
+              <button type="button" class="button tool" id="auto-color">Auto detect</button>
+              <button type="button" class="button tool" id="sample-knockout">Pick from artwork</button>
+            </div>
+          </div>
+        </details>
+        <details class="control-group">
+          <summary>Levels</summary>
+          <div class="controls">
+            <div class="control-row">
+              <label class="field">Black point <input id="level-black" type="number" min="0" max="254" step="1" value="0" aria-describedby="levels-error" required></label>
+              <label class="field">White point <input id="level-white" type="number" min="1" max="255" step="1" value="255" aria-describedby="levels-error" required></label>
+            </div>
+            <p id="levels-error" class="print-note" role="status" hidden>Black point must be lower than white point.</p>
+            <label class="field slider">Midtone gamma <output for="level-gamma">1</output><input id="level-gamma" type="range" min="0.2" max="3" step="0.05" value="1" data-unit=""></label>
+            <button type="button" class="button tool" id="reset-levels">Reset levels</button>
+          </div>
+        </details>
+      </section>
+      <section id="panel-halftone" class="inspector-panel control-group" aria-labelledby="title-halftone" hidden>
+        <h2 id="title-halftone" class="panel-title" tabindex="-1">Halftone</h2>
+        <div class="controls">
+          <label class="field">Dot pattern
+            <select id="pattern">
+              <optgroup label="Standard">
+                <option value="round">Round</option><option value="ellipse">Ellipse</option>
+                <option value="square">Square</option><option value="diamond">Diamond</option>
+                <option value="line">Lines</option><option value="waveLine">Wavy lines</option>
+                <option value="waveDot">Wavy dots</option>
+              </optgroup>
+              <optgroup label="Decorative">
+                <option value="ring">Rings</option><option value="cross">Crosses</option>
+                <option value="dash">Dashes</option><option value="checker">Checkerboard</option>
+                <option value="brick">Brickwork</option><option value="honey">Honeycomb dots</option>
+                <option value="weave">Woven dashes</option><option value="chevron">Chevrons</option>
+                <option value="scallop">Scallops</option><option value="basket">Basket weave</option>
+                <option value="pinwheel">Pinwheels</option><option value="grain">Grain</option>
+                <option value="star">Four-point stars</option><option value="perforated">Reverse dots</option>
+              </optgroup>
+            </select>
+          </label>
+          <div class="control-row">
+            <label class="field">Frequency (LPI) <input id="lpi" type="number" min="15" max="65" step="1" value="35" required></label>
+            <label class="field">Screen angle (°) <input id="angle" type="number" min="0" max="360" step="any" value="22.5" required></label>
+          </div>
+          <div class="preset-row" role="group" aria-label="Frequency presets">
+            <button type="button" class="button tool" data-preset="lpi:20">20</button>
+            <button type="button" class="button tool" data-preset="lpi:25">25</button>
+            <button type="button" class="button tool" data-preset="lpi:35">35</button>
+            <button type="button" class="button tool" data-preset="lpi:45">45 LPI</button>
+          </div>
+          <div class="preset-row" role="group" aria-label="Angle presets">
+            <button type="button" class="button tool" data-preset="angle:0">0°</button>
+            <button type="button" class="button tool" data-preset="angle:15">15°</button>
+            <button type="button" class="button tool" data-preset="angle:22.5">22.5°</button>
+            <button type="button" class="button tool" data-preset="angle:45">45°</button>
+            <button type="button" class="button tool" data-preset="angle:75">75°</button>
+          </div>
+          <label class="check"><input id="clustered" type="checkbox"> Clustered AM screen</label>
+          <label class="field slider">Fade reach <output for="reach">100%</output><input id="reach" type="range" min="0" max="200" value="100" data-unit="%"></label>
+          <label class="field slider">Dot weight <output for="dotWeight">0%</output><input id="dotWeight" type="range" min="-50" max="50" value="0" data-unit="%"></label>
+          <label class="field slider">Drop tiny dots <output for="minimumDot">3%</output><input id="minimumDot" type="range" min="0" max="20" value="3" data-unit="%"></label>
+          <label class="field slider">Restore ink color <output for="restore">50%</output><input id="restore" type="range" min="0" max="100" value="50" data-unit="%"></label>
+        </div>
+      </section>
+      <section id="panel-print-prep" class="inspector-panel" aria-labelledby="title-print-prep" hidden>
+        <h2 id="title-print-prep" class="panel-title" tabindex="-1">Print Prep</h2>
+        <details class="control-group" open>
+          <summary>Cleanup &amp; Edges</summary>
+          <div class="controls">
+            <label class="check"><input id="removeBackground" type="checkbox"> Remove detected background</label>
+            <label class="check subordinate"><input id="removeInterior" type="checkbox" disabled> Also clear matching interior areas</label>
+            <div id="deleted-colors" class="swatches" role="group" aria-label="Colors removed from the original"></div>
+            <label class="field slider">Color tolerance <output for="tolerance">8%</output><input id="tolerance" type="range" min="0" max="45" value="8" data-unit="%"></label>
+            <div class="control-row">
+              <label class="field">Shrink edge (px) <input id="shrink" type="number" min="0" max="20" step="1" value="0" required></label>
+              <label class="field">Protect edges (px) <input id="keep" type="number" min="0" max="20" step="1" value="2" required></label>
+            </div>
+            <label class="field">Semi-transparent pixels
+              <select id="alpha"><option value="screen">Screen into dots</option><option value="cut">Hard cut at 50%</option></select>
+            </label>
+            <label class="field slider">Brush diameter <output for="brush">0.30 in</output><input id="brush" type="range" min="0.02" max="3" step="0.02" value="0.30" data-unit=" in"></label>
+          </div>
+        </details>
+
+        <details class="control-group" open>
+          <summary>Print Size</summary>
+          <div class="controls">
+            <div class="control-row">
+              <label class="field">Width (in) <input id="print-width" type="number" min="0.003" step="any" value="10" required></label>
+              <label class="field">Height (in) <input id="print-height" type="text" value="—" readonly></label>
+            </div>
+            <p class="print-note">Transparent PNG · 300 DPI</p>
+          </div>
+        </details>
+      </section>
+      <section id="panel-help" class="inspector-panel" aria-labelledby="title-help" hidden>
+        <h2 id="title-help" class="panel-title" tabindex="-1">Help</h2>
+        <div class="controls">
+          <h3>How to use</h3>
+          <ul>
+            <li>Use <strong>File → Open artwork</strong> or drop a PNG, JPG, or WebP onto the canvas.</li>
+            <li>Choose a preset or adjust the screen in <strong>Halftone</strong>. Drag the <strong>Angle &amp; scale</strong> handle to rotate or resize the pattern.</li>
+            <li>Choose an export scale above 1× and turn on <strong>Compare upscale</strong> in <strong>File</strong>. Zoom in to inspect edges. Use <strong>Sharp edges</strong> for text and logos or <strong>Smooth</strong> for photos.</li>
+            <li>Use <strong>Print Prep → Print Size</strong> to set the width, then choose <strong>File → Export PNG</strong> or <strong>Send to sheet</strong> when connected to Smart Sheet Builder.</li>
+          </ul>
+          <h3>Keyboard shortcuts</h3>
+          <dl class="shortcuts">
+            <dt>Undo / Redo</dt><dd><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Z</kbd> · add <kbd>Shift</kbd> to redo</dd>
+            <dt>Pan / Angle &amp; scale</dt><dd><kbd>H</kbd> / <kbd>A</kbd></dd>
+            <dt>Shirt preview color</dt><dd><kbd>T</kbd></dd>
+            <dt>Pick ink / Delete color</dt><dd><kbd>I</kbd> / <kbd>D</kbd></dd>
+            <dt>Erase / Keep solid</dt><dd><kbd>E</kbd> / <kbd>B</kbd></dd>
+            <dt>Brush size</dt><dd><kbd>[</kbd> / <kbd>]</kbd></dd>
+            <dt>Compare upscale</dt><dd><kbd>C</kbd></dd>
+            <dt>Fit / Zoom on canvas</dt><dd><kbd>F</kbd> · <kbd>+</kbd> / <kbd>−</kbd></dd>
+          </dl>
+          <h3>About DTF Studio</h3>
+          <p>Prepare artwork for direct-to-film printing with live halftones, color knockout, and transparent PNG export at 300 DPI.</p>
+          <p>Image processing runs in your browser.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+  <dialog id="artwork-start" class="artwork-start" aria-labelledby="artwork-start-title" aria-describedby="artwork-start-help">
+    <h2 id="artwork-start-title">How do you want to start?</h2>
+    <p id="artwork-start-help">Pick a halftone preset or adjust the settings yourself.</p>
+    <div class="preset-row">
+      <button type="button" id="start-preset" class="button primary" aria-controls="start-presets" aria-expanded="false" autofocus>Use a preset</button>
+      <button type="button" id="start-scratch" class="button tool">Start from scratch</button>
+    </div>
+    <div id="start-presets" class="quick-preset-grid" role="group" aria-label="Choose a halftone preset" hidden></div>
+  </dialog>
+</body>
+</html>
