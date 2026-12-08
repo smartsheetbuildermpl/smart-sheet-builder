@@ -13,6 +13,8 @@
   var heading = document.createElement('div');
   heading.className = 'dock-heading';
   heading.innerHTML = '<span>Workspace controls</span><button id="dock-collapse" type="button" aria-label="Collapse controls" aria-expanded="true" title="Collapse controls">‹</button>';
+  var studio = byId('openDtfStudio');
+  if (studio) heading.insertBefore(studio, heading.lastElementChild);
   dock.prepend(heading);
   var tabs = document.createElement('div');
   tabs.id = 'dock-tabs'; tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Builder controls');
