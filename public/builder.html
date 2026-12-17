@@ -258,6 +258,9 @@
 
   <div class="layout-grid">
     <div class="col-left">
+      <a id="openDtfStudio" class="dtf-studio-link" href="/dtf-studio.html" target="_blank" rel="noopener" aria-label="DTF Studio (opens in a new tab)">
+        DTF Studio <span class="dtf-studio-link-icon" aria-hidden="true"></span>
+      </a>
       <div class="card">
         <div class="field" style="margin-bottom:0;">
           <label for="machinePreset" data-i18n="machineLabel">Printing Machine</label>
@@ -2038,15 +2041,23 @@ window.SmartSheetPreflight = (function () {
   }
 
   var uploadPreflightStatus = {pending:0, failed:0};
-  async function addDesignFiles(fileList) {
+  async function addDesignFiles(fileList, studioFile) {
     errorMsg.style.display = 'none';
     var files = Array.from(fileList || []);
+    var imported = 0;
     uploadPreflightStatus.pending += files.length;
     uploadPreflightStatus.failed = 0;
     refreshPrintReadiness();
     for (var i = 0; i < files.length; i++) {
       try {
-        designs.push(await createDesignFromFile(files[i]));
+        var design = await createDesignFromFile(files[i]);
+        if (studioFile) {
+          design.widthIn = design.trimmed.w / 300;
+          design.heightIn = design.trimmed.h / 300;
+          design.nativeScale = Math.max(1, 300 / studioFile.sourcePpi);
+        }
+        designs.push(design);
+        imported++;
       } catch (err) {
         uploadPreflightStatus.failed++;
         errorMsg.textContent = t('fileReadError') + (err && err.message ? err.message : '');
@@ -2057,6 +2068,32 @@ window.SmartSheetPreflight = (function () {
       }
     }
     renderAllDesigns();
+    return imported;
+  }
+
+  var studioLink = document.getElementById('openDtfStudio');
+  if (studioLink && !directOnlineAccess && typeof BroadcastChannel !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    var studioId = crypto.randomUUID();
+    var studioChannel = new BroadcastChannel('ssb-dtf-studio-' + studioId);
+    studioLink.href += '?sheet=' + studioId;
+    var receivedStudioFiles = new Map();
+    studioChannel.addEventListener('message', async function(event) {
+      var data = event.data;
+      if (!data || data.type !== 'artwork' || typeof data.id !== 'string' ||
+          !(data.blob instanceof Blob) || data.blob.type !== 'image/png' ||
+          data.dpi !== 300 || !Number.isFinite(data.sourcePpi) || data.sourcePpi < 1) return;
+      if (!receivedStudioFiles.has(data.id)) {
+        var name = String(data.fileName || 'studio-artwork').replace(/[^a-z0-9._ -]/gi, '_');
+        if (!/\.png$/i.test(name)) name += '.png';
+        var pending = addDesignFiles([new File([data.blob], name, { type: 'image/png' })], data);
+        receivedStudioFiles.set(data.id, pending);
+        if (receivedStudioFiles.size > 40) receivedStudioFiles.delete(receivedStudioFiles.keys().next().value);
+      }
+      var ok = false;
+      try { ok = Boolean(await receivedStudioFiles.get(data.id)); } catch (error) { /* Reply with an import failure. */ }
+      studioChannel.postMessage({ type: 'received', id: data.id, ok, message: ok ? '' : 'The sheet could not import this PNG.' });
+      if (ok) document.getElementById('dock-tab-designs')?.click();
+    });
   }
 
   fileInput.addEventListener('change', async function(){
