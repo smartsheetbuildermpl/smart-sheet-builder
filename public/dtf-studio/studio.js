@@ -654,12 +654,38 @@
 
   function cancelOpening() {
     if (!pendingArtwork) return;
+    pendingArtwork.onImport?.(false);
     pendingArtwork.worker?.terminate();
     URL.revokeObjectURL(pendingArtwork.url);
     pendingArtwork = null;
   }
 
-  async function openArtwork(input, promptForPreset = true) {
+  // Vector Studio opens a fresh DTF tab. Only that tab accepts the PNG.
+  function receiveVector() {
+    const token = /^#vector=([a-f0-9-]{36})$/i.exec(location.hash);
+    if (!token || typeof BroadcastChannel === 'undefined') return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    const inbox = new BroadcastChannel('ssb-vector-' + token[1]);
+    const timer = setTimeout(() => finish(false), 90000);
+    let used = false, closed = false;
+    function finish(ok) {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      inbox.postMessage({type:'imported',ok});
+      inbox.close();
+    }
+    inbox.onmessage = ({data}) => {
+      if (used || data?.type !== 'vector-png') return;
+      used = true;
+      if (file || pendingArtwork || !(data.blob instanceof Blob) || data.blob.type !== 'image/png'
+          || data.blob.size > 50 * 1024 * 1024) return finish(false);
+      const name = String(data.name || 'vector.png').replace(/[^a-z0-9._ -]/gi, '_');
+      openArtwork(new File([data.blob], name, {type:'image/png'}), true, finish);
+    };
+    inbox.postMessage({type:'dtf-ready'});
+  }
+  async function openArtwork(input, promptForPreset = true, onImport) {
     if (!input || outputRequest || outgoing) return;
     cancelOpening();
     if (!/^image\/(png|jpeg|webp)$/.test(input.type) || input.size > 50 * 1024 * 1024) {
@@ -668,7 +694,7 @@
       return;
     }
     sampleRequest++;
-    const next = { input, promptForPreset, id: nextId(), img: new Image(), url: URL.createObjectURL(input) };
+    const next = { input, promptForPreset, onImport, id: nextId(), img: new Image(), url: URL.createObjectURL(input) };
     pendingArtwork = next;
     updateControls();
     report('Opening ' + input.name + '…');
@@ -740,6 +766,7 @@
     updateZoom();
     committedEdit = captureEdit();
     queuePreview(0);
+    next.onImport?.(true);
     report(data.background ? 'Artwork ready. Detected background ' + data.background + '.' : 'Artwork ready.');
     if (next.promptForPreset && print) {
       startPresets.hidden = true;
@@ -1282,4 +1309,5 @@
   }).observe(stage);
   updateControls();
   refreshSetups();
+  receiveVector();
 })();
