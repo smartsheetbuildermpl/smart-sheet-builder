@@ -34,6 +34,24 @@
         if(p>=w&&distance(p-w)>Math.max(tolerance*boundary,24))nearForeground=true;
         if(p<count-w&&distance(p+w)>Math.max(tolerance*boundary,24))nearForeground=true;
       }
+      // A continuous near-background line can enclose artwork of exactly
+      // the outside colour. Avoid flooding through long runs at the edge
+      // of the tolerance range, while retaining short isolated noise.
+      if (protect!=='low' && d>Math.max(4,tolerance*.75) && cleanup!=='strong') {
+        var lineLength=protect==='strong'?5:8;
+        var across=1, down=1, row=Math.floor(p/w);
+        for(var dir=-1;dir<=1;dir+=2){
+          for(var a=1;a<lineLength && px+dir*a>=0 && px+dir*a<w;a++){
+            if(Math.abs(distance(p+dir*a)-d)>2)break;
+            across++;
+          }
+          for(var b=1;b<lineLength && row+dir*b>=0 && row+dir*b<h;b++){
+            if(Math.abs(distance(p+dir*b*w)-d)>2)break;
+            down++;
+          }
+        }
+        if(across>=lineLength || down>=lineLength)return;
+      }
       if(nearForeground&&!(cleanup==='strong'&&d<=tolerance*.35))return;
       queue[end++]=p;
       // Standard/Strong fully clear selected outside dirt, never global islands.
