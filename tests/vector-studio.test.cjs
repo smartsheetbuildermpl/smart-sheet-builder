@@ -1,0 +1,101 @@
+// Run with a local production build. All artwork stays in a fresh browser context.
+const assert=require('node:assert/strict')
+const {chromium}=require('playwright')
+const {PNG}=require('pngjs')
+const fs=require('node:fs')
+const base=process.env.SMART_SHEET_TEST_URL||'http://localhost:3000'
+assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
+;(async()=>{
+ const browser=await chromium.launch(process.env.CHROME_EXECUTABLE?{executablePath:process.env.CHROME_EXECUTABLE}:{channel:'chrome'})
+ const ctx=await browser.newContext({viewport:{width:1366,height:768}})
+ ctx.setDefaultTimeout(15000)
+ const errors=[]
+ ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
+ try{
+ const sheet=await ctx.newPage()
+ await sheet.goto(base)
+ const frame=sheet.frameLocator('iframe')
+ const editor=frame.locator('#openVectorStudio')
+ await editor.waitFor()
+ const link=await editor.getAttribute('href')
+ assert.match(link,/sheet=[\da-f-]{36}/)
+ const openTab=async (page,button)=>{
+  const [tab]=await Promise.all([ctx.waitForEvent('page'),page.locator(button).click()])
+  return tab
+ }
+ const v=await openTab(frame,'#openVectorStudio')
+ await v.locator('#after svg g').first().waitFor()
+ for(const width of [320,375,768,1024,1366]){
+  await v.setViewportSize({width,height:768})
+  const sizes=await v.evaluate(()=>['header','#export','#tools','#send','#board'].map(id=>{
+    const el=document.querySelector(id),{left,right}=el.getBoundingClientRect()
+    return [id,Math.round(left),Math.round(right),el.scrollWidth-el.clientWidth]
+  }))
+  for(const [id,left,right,overflow] of sizes)assert(left>=0&&right<=width&&overflow<=1,id+' clipped at '+width)
+ }
+ await v.click('[data-tool=text]');await v.fill('#letters','MPL 08 Ñ')
+ await v.click('#typeForm .primary')
+ await v.locator('#typeBox').waitFor({state:'hidden'})
+ await v.click('#align');await v.click('[data-edge=left]')
+ assert.equal(Number(await v.inputValue('#px')),0)
+ await v.click('#undo');assert(Number(await v.inputValue('#px'))>0);await v.click('#redo')
+ const paths=()=>v.locator('#after svg path').evaluateAll(paths=>paths.map(el=>el.getAttribute('d')))
+ const saved=await paths()
+ await v.click('#project');await v.fill('#projectName','MPL QA');await v.click('#saveLocal')
+ await v.locator('#savedList button[title]').waitFor()
+ await v.reload();await v.locator('#after svg g').first().waitFor()
+ await v.click('#project');v.once('dialog',d=>d.accept());await v.click('#savedList button[title]')
+ await v.locator('#projectBox').waitFor({state:'hidden'})
+ assert.deepEqual(await paths(),saved)
+ console.log('Text, alignment, undo/redo, reload and saved paths passed')
+ const fixture=new PNG({width:300,height:180})
+ for(let y=0;y<180;y++)for(let x=0;x<300;x++){
+  const i=(y*300+x)*4
+  fixture.data.set([[255,255,255,255],[65,96,142,255],[226,51,58,255]][Math.floor(x/100)],i)
+ }
+ await v.locator('#picker').setInputFiles({name:'inks.png',mimeType:'image/png',buffer:PNG.sync.write(fixture)})
+ await v.getByText('inks.png',{exact:true}).waitFor()
+ await v.waitForFunction(()=>!document.querySelector('#export').disabled)
+ await v.selectOption('#mode','Print');await v.selectOption('#method','keep');await v.click('#apply')
+ await v.waitForFunction(()=>document.querySelector('#stats').textContent.includes('3 inks'))
+ await v.fill('#printInches','2')
+ for(const format of ['svg','png','psd']){
+  await v.click('#export')
+  const [dl]=await Promise.all([v.waitForEvent('download'),v.click('[data-format='+format+']')])
+  const blob=fs.readFileSync(await dl.path())
+  if(format==='png'){const {width,height}=PNG.sync.read(blob);assert.deepEqual([width,height],[1200,720])}
+  if(format==='svg')assert.equal(blob.toString().match(/<path /g).length,3)
+  if(format==='psd')assert.equal(blob.slice(0,4).toString(),'8BPS')
+ }
+ console.log('Upload, 3 inks and all downloads passed')
+ await v.click('#export');await v.click('[data-format=print]')
+ assert.equal(await v.inputValue('#outWidth'),'2')
+ const [printFile]=await Promise.all([v.waitForEvent('download'),v.click('#savePrint')])
+ const file=fs.readFileSync(await printFile.path())
+ const density=file.indexOf('pHYs')
+ assert(density>0);assert.equal(file.readUInt32BE(density+4),11811);assert.equal(file.readUInt32BE(density+8),11811)
+ assert.equal(file[density+12],1)
+ assert.equal(require('pngjs/lib/crc').crc32(file.subarray(density,density+13))>>>0,file.readUInt32BE(density+13))
+ const raster=PNG.sync.read(file)
+ assert.deepEqual([raster.width,raster.height],[600,360])
+ console.log('2 inch print PNG, 300 DPI and checksum passed')
+ await v.click('#send');await v.fill('#outWidth','41');assert(await v.isDisabled('#toSheet'))
+ await v.fill('#outWidth','2');await v.click('#toSheet')
+ await frame.getByText('inks-vector.png',{exact:false}).first().waitFor()
+ await v.locator('#transferBox').waitFor({state:'hidden'})
+ console.log('Existing sheet received PNG')
+ await v.click('#send');const dtf=await openTab(v,'#toDTF')
+ await dtf.click('#start-scratch')
+ assert.equal(await dtf.inputValue('#print-width'),'2')
+ assert.equal(await dtf.textContent('#artwork-name'),'inks-vector.png')
+ await dtf.click('#send')
+ await frame.getByText(/inks-vector-dtf[.]png/).first().waitFor()
+ console.log('DTF Studio and sheet return passed')
+ await v.click('#send');const fresh=await openTab(v,'#fresh')
+ await fresh.frameLocator('iframe').getByText('inks-vector.png',{exact:false}).first().waitFor()
+ await fresh.waitForLoadState('load')
+ await fresh.waitForFunction(()=>location.hash==='')
+ assert.deepEqual(errors,[])
+ console.log('New sheet, clean URL and browser runtime passed')
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})

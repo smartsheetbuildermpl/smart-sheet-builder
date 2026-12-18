@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vector Studio · Smart Sheet Builder</title>
+<link rel="stylesheet" href="/vector-studio/style.css"><script defer src="/vector-studio/main.js"></script></head>
+<body>
+<header>
+<a class="brand" target="_blank" rel="noopener" href="/"><svg width="36" height="37" viewBox="0 0 40 40"><path fill="#10374b" d="M1 27 20 17 39 27 20 38Z"/><path fill="white" d="M1 22 20 12 39 22 20 33Z"/><path fill="#16afaa" d="M1 20 20 10 39 20 20 31Z"/><path fill="white" d="M1 15 20 5 39 15 20 26Z"/><path fill="#007e80" d="M1 13 20 2 39 13 20 24Z"/></svg><span>Smart Sheet Builder<small>by Master PrintLab</small></span></a>
+<nav><a href="/" target="_blank" rel="noopener"><i data-i="Grid2X2"></i>Sheet Builder</a><a href="/dtf-studio.html" target="_blank" rel="noopener"><i data-i="Shirt"></i>DTF Studio</a><a href="/vector-studio.html" aria-current="page" id="self"><i data-i="PenTool"></i>Vector Studio</a></nav>
+<div class="actions"><button id="project" class="icon" aria-label="Projects" title="Save or open a project"><i data-i="FolderOpen"></i></button><button class="icon" id="undo" title="Undo (Ctrl+Z)" disabled><i data-i="Undo2"></i></button><button class="icon" id="redo" title="Redo (Ctrl+Shift+Z)" disabled><i data-i="Redo2"></i></button><b class="sep"></b><button id="send" aria-label="Send artwork" title="Send artwork to another workspace"><i data-i="Send"></i><span>Send</span></button><button id="export" class="primary"><i data-i="Download"></i>Export<i data-i="ChevronDown"></i></button></div>
+</header>
+<main>
+<aside id="left">
+<div class="block">
+<div class="row title"><h2>Source image</h2><button class="link" id="sample">Load sample</button></div>
+<div class="source"><img alt="Source thumbnail" id="thumbnail"><div><strong id="filename">Alpine Sunset.png</strong><small id="dimensions"></small></div></div>
+<button id="upload"><i data-i="Upload"></i>Upload image</button><input id="picker" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+</div>
+<div class="block settings">
+<div class="row title"><h2>Trace settings</h2><button class="icon" id="reset" title="Reset trace settings"><i data-i="RotateCcw"></i></button></div>
+<label for="mode">Preset</label>
+<div class="select"><i data-i="Shapes"></i><select id="mode"><option>Illustration</option><option value="Print">Garment halftone</option><option value="Smooth">Smooth illustration</option><option>Logo</option><option value="Ink">Black &amp; white</option><option>Detailed</option></select><i data-i="ChevronDown"></i></div>
+<section id="printFields" hidden>
+<div class="select"><i data-i="Grid3X3"></i><select id="method" aria-label="Halftone method"><option value="screen">Rebuild from photo</option><option value="keep">Trace existing dots</option></select><i data-i="ChevronDown"></i></div>
+<div class="row inksHead"><label for="inkCount">Print colors</label><span class="countBtns"><button id="fewer" aria-label="Remove ink"><i data-i="Minus"></i></button><output id="inkCount">3</output><button id="more" aria-label="Add ink"><i data-i="Plus"></i></button></span></div>
+<div id="inkWells"></div>
+<div class="row shirtRow"><label class="shirtChip"><input type="color" value="#000000" id="shirt" title="Shirt color">Shirt preview</label><input role="switch" aria-label="Show shirt color" type="checkbox" id="showShirt" checked></div>
+<small>Shirt color stays transparent in exports.</small>
+<div class="segments" id="quickScreen"><button id="finePrint">Fine detail</button><button id="boldPrint">Bold dots</button></div><div id="printSliders"><div class="slider" id="field-pitch"><div class="row"><label for="pitch">Dot spacing</label><output id="npitch"></output></div><input type="range" id="pitch" value="3" min="2" max="12" step="0.5"></div><div class="slider" id="field-angle"><div class="row"><label for="angle">Screen angle</label><output id="nangle"></output></div><input type="range" id="angle" value="22.5" min="0" max="90" step="2.5"></div><div class="slider" id="field-threshold"><div class="row"><label for="threshold">Dot threshold</label><output id="nthreshold"></output></div><input type="range" id="threshold" value="42" min="1" max="99" step="1"></div><div class="slider" id="field-detail"><div class="row"><label for="detail">Detail boost</label><output id="ndetail"></output></div><input type="range" id="detail" value="65" min="0" max="100" step="1"></div><div class="slider" id="field-cutoff"><div class="row"><label for="cutoff">Shirt cutoff</label><output id="ncutoff"></output></div><input type="range" id="cutoff" value="14" min="0" max="100" step="1"></div><div class="slider" id="field-minimum"><div class="row"><label for="minimum">Min. dot size</label><output id="nminimum"></output></div><input type="range" id="minimum" value="0.8" min="0" max="3" step="0.1"></div></div>
+<small id="printHint"></small>
+</section>
+<div id="standardFields"><div class="slider"><div class="row"><label for="colors">Colors</label><output id="ncolors">6</output></div><input type="range" id="colors" value="6" min="2" max="16"></div>
+<div class="slider"><div class="row"><label for="smooth">Smoothing</label><output id="nsmooth">30%</output></div><input type="range" id="smooth" value="30" min="0" max="100"></div>
+<div class="slider"><div class="row"><label for="noise">Noise removal</label><output id="nnoise">3 px</output></div><input type="range" id="noise" value="3" min="0" max="40"></div>
+<section id="cleanup">
+<label class="row toggle" for="clean">Merge small areas<input type="checkbox" id="clean" role="switch" aria-controls="mergeOptions"></label>
+<div id="mergeOptions" hidden>
+<div class="select"><i data-i="Layers"></i><select id="merge" aria-label="Merge method"><option value="smart">Smart merge</option><option value="closest">Closest color</option><option value="largest">Larger neighbor</option></select><i data-i="ChevronDown"></i></div>
+<div class="slider"><div class="row"><label for="strength">Strength</label><output id="nstrength">55%</output></div><input type="range" id="strength" min="1" max="100" value="55"></div>
+<small id="mergeHint">Balances color similarity and shared edges.</small>
+</div></section>
+<label class="row toggle">Remove background<input type="checkbox" id="bg" role="switch"></label>
+</div><div class="applyWrap"><button class="primary" id="apply"><i data-i="ScanLine"></i>Trace image</button></div>
+</div>
+</aside>
+<section id="center">
+<div class="toolbar">
+<div class="segments" id="views"><button data-view="original">Original</button><button data-view="split"><i data-i="Columns2"></i>Split</button><button data-view="vector" class="active">Vector</button></div>
+<div class="extras"><button id="grid" class="icon active" aria-pressed="true" title="Toggle transparency grid"><i data-i="Grid3X3"></i></button><button id="expand" class="icon" title="Toggle focus mode (F)"><i data-i="Maximize"></i></button></div>
+</div>
+<div id="space"><div id="board" class="check"><img id="before" alt="Original artwork" draggable="false"><div id="after"></div><svg id="handles" xmlns="http://www.w3.org/2000/svg"></svg><div id="divider" role="slider" aria-label="Compare original and traced artwork" aria-valuemin="0" aria-valuemax="100" tabindex="0" hidden><span><i data-i="ChevronsLeftRight"></i></span></div></div>
+<div id="tools" role="toolbar" aria-label="Editing tools"></div>
+<div id="guide" hidden></div>
+<div id="busy">Tracing artwork…</div>
+<div class="zoom"><button class="icon" title="Zoom out" id="out"><i data-i="Minus"></i></button><button title="Reset zoom" id="percent">100%</button><button class="icon" title="Zoom in" id="in"><i data-i="Plus"></i></button><b class="sep"></b><button id="fit" title="Fit to workspace"><i data-i="Scan"></i>Fit</button></div>
+</div>
+<footer><span id="status"><i data-i="CircleCheck"></i><span id="state">Tracing</span></span><span id="stats"></span></footer>
+</section>
+<aside id="right">
+<section id="inspector">
+<div class="row title"><h2><i data-i="SlidersHorizontal"></i>Properties</h2><button id="align" class="link">Align</button><button class="icon" title="Editor shortcuts" id="help"><i data-i="CircleHelp"></i></button></div>
+<div class="row" id="identity"><span id="choice">Select an object</span><button class="icon" title="Clear selection" id="deselect"><i data-i="X"></i></button></div>
+<div class="paintrow"><label class="color" id="chip"><input type="color" id="fill" aria-label="Fill color"></label><input id="hex" aria-label="Hex fill color" maxlength="7" spellcheck="false"><label class="alpha" title="Opacity"><i data-i="Blend"></i><input type="number" id="opacity" aria-label="Opacity" min="0" max="100" value="100">%</label></div>
+<div id="measure"><label>X<input aria-label="X position" type="number" id="px"></label><label>Y<input aria-label="Y position" type="number" id="py"></label>
+<label>W<input aria-label="Width" type="number" min=".1" id="pw"></label><label>H<input aria-label="Height" type="number" min=".1" id="ph"></label>
+<button class="icon" title="Lock proportions" id="ratio" aria-pressed="true"><i data-i="Link2"></i></button></div>
+<div id="quick"></div>
+<button id="gap" hidden title="Place a solid shape behind the original position using a nearby color"><i data-i="PaintBucket"></i>Fill gap</button>
+</section>
+<section id="stack">
+<div class="row title"><h2><i data-i="Layers"></i>Layers <span id="number">0</span></h2><button class="icon" id="all" title="Hide all layers"><i data-i="Eye"></i></button></div>
+<div class="segments" id="modes"><button id="objects" class="active">Objects</button><button id="palette">By color</button></div>
+</section>
+<div id="layers"></div>
+<div id="printSummary" hidden>
+<div class="row"><label for="printInches">Print width</label><label><input id="printInches" type="number" min=".1" max="100" step="any" value="12"> in</label></div>
+<small id="printMetrics"></small>
+<div id="plateInfo"></div></div>
+<div class="row" id="paging"><button class="icon" id="prev" title="Previous layers"><i data-i="ChevronLeft"></i></button><span id="page"></span><button class="icon" id="next" title="Next layers"><i data-i="ChevronRight"></i></button></div>
+<div class="bottom"><button id="restore"><i data-i="RotateCcw"></i>Restore original colors</button></div>
+</aside>
+</main>
+
+<dialog id="transferBox" class="panel">
+<div class="row title"><h2>Send artwork</h2><button class="icon" data-close aria-label="Close"><i data-i="X"></i></button></div>
+<label class="row" for="outWidth">Canvas width (in)<input id="outWidth" type="number" min=".1" max="40" step="any" value="12"></label>
+<small id="actualSize"></small>
+<button class="sendTo" id="toSheet"><i data-i="Grid2X2"></i>Send to Sheet Builder</button>
+<button class="sendTo" id="toDTF"><i data-i="Shirt"></i>Send to DTF Studio</button>
+<button class="sendTo" id="savePrint"><i data-i="Download"></i>Download PNG at 300 DPI</button>
+<button class="link" id="fresh" hidden>Use a new sheet instead</button>
+<div id="delivery" role="status"></div>
+<p>Only visible artwork is sent. The sheet trims clear margins. Editable layers stay in Vector Studio.</p></dialog>
+<dialog id="projectBox" class="panel">
+<div class="row title"><h2>Projects</h2><button class="icon" data-close aria-label="Close"><i data-i="X"></i></button></div>
+<p>Save the working image and editable layers in this browser on this device. Clearing site data removes these projects.</p>
+<label for="projectName">Project name</label>
+<input id="projectName" maxlength="90" autocomplete="off">
+<button class="primary" id="saveLocal">Save project</button>
+<div id="savedStatus" role="status"></div><div id="savedList"></div></dialog>
+<dialog id="typeBox" class="panel">
+<form id="typeForm">
+<div class="row title"><h2>Vector text</h2><button type="button" class="icon" data-close aria-label="Close"><i data-i="X"></i></button></div>
+<label for="letters">Text</label><input id="letters" placeholder="Master PrintLab" required maxlength="120">
+<label for="weight">Inter</label><select id="weight"><option value="400">Regular</option><option selected value="700">Bold</option><option value="900">Black</option></select>
+<div class="row"><label>Size (px) <input id="typeSize" required type="number" min="1" max="2400" value="100"></label>
+<label>Fill <input type="color" id="typeColor"></label></div>
+<p>Text is converted to editable paths and scaled down if needed to fit the canvas.</p>
+<div id="typeStatus" role="status"></div><button class="primary" type="submit">Add outlines</button>
+</form></dialog>
+<dialog id="alignBox" class="panel">
+<div class="row title"><h2>Align objects</h2><button class="icon" data-close aria-label="Close"><i data-i="X"></i></button></div>
+<p id="alignHint"></p>
+<div id="alignOptions"><button data-edge="left">Left</button><button data-edge="middle">Center X</button><button data-edge="right">Right</button>
+<button data-edge="top">Top</button><button data-edge="center">Center Y</button><button data-edge="bottom">Bottom</button></div></dialog>
+<dialog id="helpBox"><div class="row title"><h2>Editing tools</h2><button class="icon" id="helpClose" title="Close help"><i data-i="X"></i></button></div>
+<p>Tracing separates disconnected shapes, including shapes of the same color. The checkerboard shows transparency and never prints.</p>
+<p><strong>Merge small areas</strong> combines specks with surrounding colors and fits smoother curves. Try Smooth illustration at 55% for flat artwork. Reduce strength to preserve small highlights. Closest color favors a similar shade, while Larger neighbor favors the biggest touching area. Click Trace image to apply and use Undo to compare.</p>
+<p><strong>Garment halftone</strong> uses only the selected ink swatches. Pick a shirt color, then choose inks that differ from it. Use Rebuild from photo for continuous shading. Use Trace existing dots on screened artwork, with Min. dot size set to 0 to keep isolated marks. A higher cutoff removes tones close to the shirt. Each ink is a compound vector path. Alt-click a dot to edit it separately. Send uses the selected canvas width at 300 DPI. PNG downloads use the pixel dimensions shown in Export.</p>
+<div id="keys"></div>
+<p>Shift-click for multiple objects. Drag corners to resize, or use the round handle to rotate. Hold Shift to snap rotation to 15°. Arrow keys nudge by 1 px, Shift by 10 px. Double-click a layer name to rename it.</p>
+<p>Use By color to change every object of a color. After moving a traced object, Fill gap adds an editable patch using a nearby color. It cannot recover hidden details. Tracing again replaces edits. Undo restores them.</p></dialog>
+<dialog id="exportBox"><div class="row title"><h2>Export artwork</h2><button class="icon" id="close" title="Close"><i data-i="X"></i></button></div>
+<button class="format" data-format="svg"><b>SVG</b><span>Adobe Illustrator<small>Separate editable vector objects</small></span><i data-i="Download"></i></button>
+<button class="format" data-format="psd"><b>PSD</b><span>Adobe Photoshop<small>Editable shape layers · Beta</small></span><i data-i="Download"></i></button>
+<button class="format" data-format="print"><b>PNG</b><span>Print size · 300 DPI<small>Choose canvas width in inches</small></span><i data-i="ChevronDown"></i></button>
+<button class="format" data-format="png"><b>PNG</b><span>Transparent PNG<small id="pngsize"></small></span><i data-i="Download"></i></button>
+<div class="tip" id="exportInfo">Hidden layers stay hidden in SVG and PSD. PNG includes only visible layers.</div></dialog>
+<div id="toast" role="status" hidden></div>
+<div id="drop" hidden>Drop a PNG, JPG or WebP to trace</div>
+</body></html>

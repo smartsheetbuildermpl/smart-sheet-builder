@@ -104,6 +104,26 @@ export default function HomePage() {
       if (changed) setAuthMessage('Password changed successfully. Sign in with your new password.');
     }
   }, []);
+  // A standalone Vector Studio can open a new sheet. Wait for both React
+  // and the embedded builder before acknowledging the single-use request.
+  useEffect(() => {
+    const ticket = /^#vector=([a-f0-9-]{36})$/i.exec(location.hash);
+    const frame = builderRef.current;
+    if (!ticket || !frame || typeof BroadcastChannel === 'undefined') return;
+    function announce() {
+      if (location.hash !== ticket[0]) return;
+      const link = frame.contentDocument?.getElementById('openVectorStudio');
+      const sheet = link && new URL(link.href).searchParams.get('sheet');
+      if (!sheet) return;
+      const channel = new BroadcastChannel('ssb-vector-' + ticket[1]);
+      channel.postMessage({ type: 'sheet-ready', sheet });
+      channel.close();
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    frame.addEventListener('load', announce);
+    announce();
+    return () => frame.removeEventListener('load', announce);
+  }, []);
   useEffect(() => () => clearAccessHideTimer(), []); // Do not leave a delayed update behind after navigation.
   useEffect(() => { if (backgroundEditorOpen) { clearAccessHideTimer(); setAccessBarOpen(false); } }, [backgroundEditorOpen]);
   useEffect(() => {

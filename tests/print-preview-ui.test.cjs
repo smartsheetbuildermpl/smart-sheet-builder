@@ -13,7 +13,7 @@ const artifacts=fs.mkdtempSync(path.join(os.tmpdir(),'print-preview-ui-'));
     page.on('pageerror',e=>errors.push(e.message));
     await page.route('http://localhost:4191/**',r=>{
       const name=new URL(r.request().url()).pathname;
-      if(name==='/print-optimizer.js'||name==='/print-optimizer.css')return r.fulfill({body:fs.readFileSync('public'+name),contentType:name.endsWith('js')?'text/javascript':'text/css'});
+      if(name==='/print-optimizer.js'||name==='/print-optimizer-worker.js'||name==='/print-optimizer.css')return r.fulfill({body:fs.readFileSync('public'+name),contentType:name.endsWith('js')?'text/javascript':'text/css'});
       return r.fulfill({body:'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/print-optimizer.css"></head><body><button id="open">Open optimizer</button><script src="/print-optimizer.js"></script></body></html>',contentType:'text/html'});
     });
     await page.goto('http://localhost:4191');

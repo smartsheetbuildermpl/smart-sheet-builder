@@ -31,7 +31,7 @@ const password = 'test-only-password';
         if (url.pathname === '/api/export/consume') return route.fulfill({ json: { configured: true, allowed: true, usage: user } });
         return route.fulfill({ json: { configured: true, usage: guest } });
       });
-      await page.goto(base); await page.waitForFunction(text => document.querySelector('.usage-card')?.innerText.includes(text), server ? 'Server protected' : 'Local test mode'); await revealAccess(page);
+      await page.goto(base); await page.waitForFunction(text => document.querySelector('.usage-card')?.textContent.includes(text), server ? 'Server protected' : 'Local test mode'); await revealAccess(page);
       return page;
     }
     const entry = page => page.frameLocator('iframe').locator('#openDesignLibrary');
@@ -109,7 +109,7 @@ const password = 'test-only-password';
       await workspace(page).waitFor();
       assert.equal(await page.locator('.library-admin').count(), 0);
       assert.equal(await page.getByText('Show hidden', { exact: true }).count(), 0);
-      await closeLibrary(page);
+      await closeLibrary(page); await revealAccess(page);
       assert.match(await page.locator('.usage-card').innerText(), identity === 'basic' ? /Basic account\nUnlimited/ : /Admin\nUnlimited/);
       for (let i = 0; i < 7; i++) assert((await exportRequest(page)).allowed);
       await revealAccess(page); await page.getByRole('button', { name: 'Account & exports', exact: true }).click();

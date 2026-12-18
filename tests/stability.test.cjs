@@ -123,6 +123,7 @@ const html=fs.readFileSync('public/builder.html','utf8').replace(/\}\)\(\);\s*<\
     await page.evaluate(()=>{window.autoApplied=null;openBackgroundEditor({canvas:autoFixture,original:autoFixture,sourceRect:{x:0,y:0,w:80,h:80},name:'Safety fixture',autoTolerance:20,autoRemove:stability.autoBG,apply:c=>window.autoApplied=c});});
     await page.locator('.bg-advanced summary').click();
     await page.getByRole('button',{name:'Auto-remove edge background',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('.bg-status')?.textContent.includes('selection ready'));
     assert.match(await page.locator('.bg-status').innerText(),/selection ready/);
     assert.equal(await page.locator('.bg-image').evaluate(c=>c.getContext('2d').getImageData(0,0,1,1).data[3]),255,'automatic preview must not erase before Apply');
     assert.equal(Number(await page.locator('.bg-overlay').getAttribute('data-selected-pixels')),3900);

@@ -258,6 +258,9 @@
 
   <div class="layout-grid">
     <div class="col-left">
+      <a id="openVectorStudio" class="dtf-studio-link" href="/vector-studio.html" target="_blank" rel="noopener" aria-label="Vector Studio (opens in a new tab)">
+        Vector Studio <span class="dtf-studio-link-icon" aria-hidden="true"></span>
+      </a>
       <a id="openDtfStudio" class="dtf-studio-link" href="/dtf-studio.html" target="_blank" rel="noopener" aria-label="DTF Studio (opens in a new tab)">
         DTF Studio <span class="dtf-studio-link-icon" aria-hidden="true"></span>
       </a>
@@ -2020,11 +2023,19 @@ window.SmartSheetPreflight = (function () {
     var img;
     try {
       img = await loadImage(sourceUrl);
-      // Finish the browser's deferred PNG decode before the native canvas copy.
-      // This is the same image resource, not a second decoded source or proxy.
-      if(img.decode)await img.decode();
+      // Some browsers reject a deferred decode of very large, already
+      // loaded PNGs. Use a native-size bitmap in that case, never a proxy.
+      if (img.decode) {
+        try { await img.decode(); }
+        catch (error) {
+          if (!img.complete || !img.naturalWidth || typeof createImageBitmap !== 'function') throw error;
+          img = await createImageBitmap(file);
+        }
+      }
     } finally { URL.revokeObjectURL(sourceUrl); }
-    var original = decodeImageCanvas(img);
+    var original;
+    try { original = decodeImageCanvas(img); }
+    finally { if (img.close) img.close(); }
     // Same alpha > 0 bounds and exact RGBA strip copy as the synchronous tool
     // path; only large main-builder uploads distribute the work across tasks.
     var trimmed = original.w*original.h>4*1024*1024 ? await interactivePreview.trim(original.canvas,1) : trimTransparentMargins(original.canvas,1);
@@ -2076,6 +2087,7 @@ window.SmartSheetPreflight = (function () {
     var studioId = crypto.randomUUID();
     var studioChannel = new BroadcastChannel('ssb-dtf-studio-' + studioId);
     studioLink.href += '?sheet=' + studioId;
+    document.getElementById('openVectorStudio').href += '?sheet=' + studioId;
     var receivedStudioFiles = new Map();
     studioChannel.addEventListener('message', async function(event) {
       var data = event.data;
