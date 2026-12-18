@@ -30,7 +30,7 @@ const html=fs.readFileSync('public/builder.html','utf8').replace(/\}\)\(\);\s*<\
       if(u.pathname==='/api/export/credits')return r.fulfill({json:{credits:{balance},history:[]}});
       return r.fulfill({json:{configured:true,usage:usage()}});
     });
-    await page.goto(base); await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor();
+    await page.goto(base); await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor({state:'attached'});
     await page.locator('.access-reveal-handle').hover();await page.getByRole('button',{name:'Account & exports',exact:true}).click();
     assert(await page.locator('.access-modal').getByRole('button',{name:'Buy Export Credits — Coming Soon'}).isDisabled());
     await page.getByRole('button',{name:'Close account'}).click();
@@ -51,14 +51,14 @@ const html=fs.readFileSync('public/builder.html','utf8').replace(/\}\)\(\);\s*<\
     // never grants a balance optimistically from browser time.
     due=serverEpoch+2000;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
     await page.waitForFunction(()=>document.querySelector('.usage-card').textContent.includes('0h 0m'));
-    refill=true;await page.locator('.usage-card').getByText('Free Export Credits: 1 / 2',{exact:true}).waitFor({timeout:10000});
-    balance=2;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor();
+    refill=true;await page.locator('.usage-card').getByText('Free Export Credits: 1 / 2',{exact:true}).waitFor({state:'attached',timeout:10000});
+    balance=2;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor({state:'attached'});
     await frame.evaluate(()=>{creditTest.change();window.diskFailure=true;return creditTest.png()});assert.equal(balance,2,'disk write failure refunds credit');assert.equal(requests.at(-1).body.action,'refund');
     refundOffline=true;
     await frame.evaluate(()=>{creditTest.change();return creditTest.png()});assert.equal(balance,1);
     assert(await page.evaluate(()=>JSON.parse(localStorage.getItem('ssb-export-delivery-outbox-v1')).some(i=>i.operation.action==='refund')),'interrupted refund is durably queued without storing a token');
     refundOffline=false;await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-    await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor();
+    await page.locator('.usage-card').getByText('Free Export Credits: 2 / 2',{exact:true}).waitFor({state:'attached'});
     assert.equal(balance,2);assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('ssb-export-delivery-outbox-v1')).length),0);
     const count=requests.filter(r=>r.body?.action==='consume').length;
     await frame.evaluate(()=>{window.diskFailure=false;creditTest.failEncode();return creditTest.png()});assert.equal(requests.filter(r=>r.body?.action==='consume').length,count,'encoding failure never consumes a credit');

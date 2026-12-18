@@ -61,7 +61,7 @@ function tiffTags(bytes) {
     await page.goto('http://localhost:4240/');const doc=page.frames().find(f=>f.url().endsWith('/builder.html')),frame=page.frameLocator('iframe');
     await doc.waitForFunction(()=>window.dtf39);return {page,doc,frame};
   }
-  async function upload(test,buffer,name){await test.frame.locator('#fileInput').setInputFiles({name,mimeType:'image/png',buffer});await test.doc.waitForFunction(name=>dtf39.designs.some(d=>d.file.name===name),name);}
+  async function upload(test,buffer,name){await test.frame.locator('#fileInput').setInputFiles({name,mimeType:'image/png',buffer});await test.doc.waitForFunction(name=>{const error=document.querySelector("#errorMsg");if(error?.offsetHeight)throw Error(error.textContent);return dtf39.designs.some(d=>d.file.name===name)},name);}
   try{
     const native=await makePng(6900,11700),low=await makePng(1155,2048),small=await makePng(120,80);
     console.log('Fixtures ready: native 6900 x 11700, low-resolution 1155 x 2048, small 120 x 80.');
