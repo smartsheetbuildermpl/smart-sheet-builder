@@ -143,6 +143,17 @@ export function settings(value) {
   )
     throw failure('The edge allowance leaves no usable sheet area.', 400);
   const saved = Object.fromEntries(Object.keys(defaults).map((k) => [k, s[k]]));
+  if (s.instructions) saved.instructions = text(s.instructions, 360);
+  if (s.shopContact) saved.shopContact = text(s.shopContact, 120);
+  if (s.logo) {
+    const logo = text(s.logo, 56000);
+    if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(logo)) throw failure('Choose a PNG shop logo.', 400);
+    const data = Buffer.from(logo.slice(22), 'base64');
+    if (data.length < 33 || data.readUInt32BE(16) > 96 || data.readUInt32BE(20) > 96)
+      throw failure('Use a shop logo up to 96 × 96 pixels.', 400);
+    decodePng(data);
+    saved.logo = logo;
+  }
   // Missing mode preserves the exact legacy fixed/autoExtend contract. No
   // existing JSON, link or confirmed manifest is rewritten on read.
   if (s.mediaMode !== undefined) saved.mediaMode = s.mediaMode;

@@ -173,9 +173,15 @@ const jwt = (user) =>
     const height = customer.page.getByRole('spinbutton', { name: 'Height (in) for soft-edge.png' });
     const lock = customer.page.getByRole('checkbox', { name: 'Lock aspect ratio for soft-edge.png' });
     assert(await lock.isChecked());
-    const aspect = Number(await width.inputValue()) / Number(await height.inputValue());
+    const aspect = 60 / 40; // Calculations keep full precision, unfocused inputs show three decimals.
+    assert.equal(await height.inputValue(),'0.133');
     await width.fill('0.8');
-    assert(Math.abs(Number(await height.inputValue())-0.8/aspect)<0.000001);
+    assert.equal(await height.inputValue(),'0.533');
+    const draftSize = await customer.page.evaluate(() => {
+      const draft = JSON.parse(sessionStorage.getItem('ssb:client-draft:' + location.pathname.split('/').at(-1)));
+      return Object.values(draft.sizes)[0];
+    });
+    assert(Math.abs(draftSize.heightIn-0.8/aspect)<0.000001,'rounded display preserves precise print geometry');
     await height.fill('0.5');
     assert(Math.abs(Number(await width.inputValue())-0.5*aspect)<0.000001);
     await lock.uncheck();await width.fill('0.8');await height.fill('0.6');
@@ -684,7 +690,32 @@ const jwt = (user) =>
       await client.page.screenshot({path:path.join(out,`new-draft-${machine}.png`),fullPage:true});
       await client.page.locator('input[type=file]').setInputFiles({name:'Next artwork.png',mimeType:'image/png',buffer:png(60,40)});await client.page.getByText('Ready',{exact:true}).waitFor();
       assert.equal((await f.one('select count(*)::int n from client_jobs')).n,totalBefore+1);
+      await client.page.getByLabel('Project / Client Name *',{exact:true}).fill('Next job');
+      await client.page.getByRole('spinbutton',{name:'Quantity for Next artwork.png'}).fill('7');
       await client.page.reload();await client.page.getByRole('heading',{name:profile.name,exact:true}).waitFor();
+      await client.page.getByRole('button',{name:'Resume draft'}).click();
+      await client.page.getByText('Ready',{exact:true}).waitFor();
+      assert.equal(await client.page.getByLabel('Project / Client Name *',{exact:true}).inputValue(),'Next job');
+      assert.equal(await client.page.getByRole('spinbutton',{name:'Quantity for Next artwork.png'}).inputValue(),'7');
+      assert.equal((await f.one('select count(*)::int n from client_jobs')).n,totalBefore+1);
+      await client.page.getByRole('button',{name:'Generate Print Preview'}).click();
+      await client.page.locator('.client-preview canvas').waitFor();
+      await client.page.locator('input[type=file]').setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('invalid')});
+      await client.page.getByText('Failed — Retry',{exact:true}).waitFor();
+      assert.equal(await client.page.getByRole('button',{name:'Confirm & Send to Shop'}).count(),0);
+      assert(await client.page.getByRole('button',{name:'Generate Print Preview'}).isDisabled());
+      await client.page.getByRole('button',{name:'Remove broken.png'}).click();
+      await client.page.getByRole('button',{name:'Add another size'}).click();
+      await client.page.getByText('Ready',{exact:true}).nth(1).waitFor();
+      await client.page.getByText('Set width or quantity for all designs').click();
+      await client.page.locator('input[name=width]').fill('1');
+      await client.page.locator('input[name=qty]').fill('3');
+      await client.page.getByRole('button',{name:'Apply to all'}).click();
+      assert.equal(await client.page.getByText('60 PPI · Low resolution').count(),2);
+      await client.page.getByRole('button',{name:'Generate Print Preview'}).click();
+      await client.page.locator('.client-preview canvas').waitFor();
+      assert.equal(await client.page.locator('.portal-summary > div').count(),2);
+      assert.match(await client.page.locator('.client-preview-card').innerText(),/6 pieces/);
       assert.equal((await f.one('select count(*)::int n from client_jobs where confirmed_at is not null')).n,lockedBefore,'refresh cannot resubmit the prior confirmation');
       await client.context.close();
     }

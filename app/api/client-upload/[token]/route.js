@@ -11,6 +11,7 @@ import {
   sourceId,
   submission,
   decodePng,
+  hash,
   signedUpload,
   uuid,
   storage,
@@ -62,7 +63,9 @@ export async function GET(request, { params }) {
     await rate(request, 'public-view', 240);
     const { portal } = await publicActor(request, params.token, false);
     publicOrigin(request);
-    return reply({ shopName: portal.settings.shopName, profileName: portal.name, machine: portal.settings.machine, limits: uploadLimits(portal.settings) });
+    const { shopName, machine, logo, shopContact, instructions } = portal.settings;
+    return reply({ shopName, profileName: portal.name, machine, limits: uploadLimits(portal.settings),
+      logo, shopContact, instructions, canConfirm: emailReady() });
   } catch (e) {
     return errorReply(e);
   }
@@ -80,16 +83,40 @@ export async function POST(request, { params }) {
       return reply({ job: publicJob(job), submission: submission(id, link) });
     }
     const { args, job, portal } = await publicActor(request, params.token);
+    if (action === 'resume') {
+      const pending = activeAssets(job).filter(a => !a.ready).map(({ id, name }) => ({ id, name }));
+      return reply({ job: publicJob(job), pending });
+    }
+    if (action === 'draft-file') {
+      // publicActor has checked the sealed submission, link and draft expiry.
+      const id = uuid((await request.json()).id);
+      const asset = job.assets.find(a => a.id === id && a.ready && !a.deleted);
+      if (!asset || job.confirmed_at) throw failure('Draft artwork unavailable.', 404);
+      const source = await storage('GET', asset.path);
+      const current = await jobs('get', args);
+      if (current.confirmed_at || !current.assets.some(a => a.id === id && a.ready && !a.deleted))
+        throw failure('Draft artwork unavailable.', 404);
+      return new Response(source.body, { headers: {
+        'Content-Type': 'image/png', 'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer'
+      } });
+    }
     if (action === 'upload') {
       if (job.confirmed_at) throw failure('This submission is locked.', 409);
       if (request.headers.get('content-type') !== 'image/png')
         throw failure('Only PNG uploads are accepted.', 400);
       const data = await bytes(request),
-        id = sourceId(),
+        id = uuid(request.headers.get('x-upload-id') || sourceId()),
         path = `${job.id}/${id}.png`,
         name = text(
           decodeURIComponent(request.headers.get('x-file-name') || 'design.png')
         );
+      const prior = job.assets.find(a => a.id === id);
+      if (prior) {
+        if (prior.ready && prior.name === name && prior.bytes === data.length && prior.sha256 === hash(data))
+          return reply({ job: publicJob(job) });
+        throw failure('This upload was interrupted. Remove and re-add the design.', 409);
+      }
       const { limits, usedBytes } = reserveCheck(job, portal, name, data.length);
       await rpc('ssb_client_upload_reserve', {
         ...args,
@@ -107,14 +134,18 @@ export async function POST(request, { params }) {
         await removePaths([path]).catch(() => {});
         await jobs('remove', { ...args, p_data: { id } }).catch(() => {});
         if (e.status === 400) e.message = uploadProblem(name, data.length, e.message, limits, usedBytes);
-        throw e;
+        const response = errorReply(e);
+        return reply({ ...await response.json(), resetUpload: true }, response.status);
       }
     }
     const body = await request.json();
     if (action === 'upload-start') {
       if (job.confirmed_at) throw failure('This submission is locked.', 409);
       const id = uuid(body.id), name = text(body.name), size = body.bytes;
-      const { limits } = reserveCheck(job, portal, name, size);
+      const prior = job.assets.find(a => a.id === id);
+      if (prior && (!prior.directUpload || prior.deleted || prior.name !== name || prior.bytes !== size))
+        throw failure('Upload reservation does not match. Remove and re-add this file.', 400);
+      const limits = prior ? uploadLimits(portal.settings) : reserveCheck(job, portal, name, size).limits;
       if (!/\.png$/i.test(name))
         throw failure(uploadProblem(name, Number(size) || 0, 'Choose a static PNG file.', limits), 400);
       const path = `${job.id}/${id}.png`;
@@ -146,6 +177,8 @@ export async function POST(request, { params }) {
           await jobs('remove', { ...args, p_data: { id: body.id } })
         )
       });
+    if (!job.confirmed_at && ['preview', 'confirm'].includes(action) && activeAssets(job).some(a => !a.ready))
+      throw failure('Remove or retry unfinished uploads before reviewing this layout.', 409);
     if (action === 'preview') {
       const reference = text(body.reference || '');
       if (!reference || /[\u0000-\u001f\u007f]/.test(reference)) throw failure('Enter a Project / Client Name before generating the preview.',400);
@@ -169,6 +202,8 @@ export async function POST(request, { params }) {
           portal.settings
         );
       manifest.profile = { id:portal.id, name:portal.name, machine:portal.settings.machine, reference };
+      if (body.contact) manifest.contact = text(body.contact, 120);
+      if (body.notes) manifest.notes = text(body.notes, 500);
       const updated = await jobs('preview', {
         ...args,
         p_data: {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ClientJobPreview from './ClientJobPreview';
 import PrintLayoutLoading from './PrintLayoutLoading';
+import PortalBranding from './PortalBranding';
 import UploadProfiles from './UploadProfiles';
 import PortalActionDialog from './PortalActionDialog';
 import { machineLabel } from '../lib/client-upload-profiles';
@@ -403,6 +404,7 @@ export default function ClientJobs({ auth, builderRef, hidden, onSignIn }) {
                         }
                       />
                     </label>
+                    <PortalBranding config={config} setConfig={setConfig} />
                     <label>
                       Notification email
                       <input
@@ -611,9 +613,16 @@ export default function ClientJobs({ auth, builderRef, hidden, onSignIn }) {
                   <div className="client-owner-title"><h2>{detail.reference || (detail.manifest.mediaMode === 'continuous' ? 'Roll job' : 'Sheet layout')}</h2><span className={`client-status-badge ${statusTone(detail, now)}`}>{statusLabel(detail, now)}</span></div>
                   <p>{detail.profile_name || 'Legacy / Default Profile'} · {machineLabel(detail.machine || detail.manifest.config?.machine)}</p>
                   <div className="client-owner-detail-meta"><span>{detail.quantity} {detail.quantity === 1 ? 'piece' : 'pieces'} · {detail.manifest.dpi} PPI</span><time dateTime={detail.expires_at} title={`Exact expiry: ${stamp(detail.expires_at)}`}>{countdown(detail, now)}</time></div>
+                  <details className="client-job-notes">
+                    <summary>Job #{detail.id.slice(0, 8).toUpperCase()}{detail.manifest.contact || detail.manifest.notes ? ' · Contact & instructions' : ' · Design details'}</summary>
+                    {detail.manifest.contact && <p>Contact · {detail.manifest.contact}</p>}
+                    {detail.manifest.notes && <p>{detail.manifest.notes}</p>}
+                    {detail.assets.filter(a => a.ready).map(a => <p key={a.id}>{a.name} · {a.qty} pcs {a.widthIn && a.heightIn ? ' · ' + Number(a.widthIn.toFixed(3)) + ' × ' + Number(a.heightIn.toFixed(3)) + ' in' : ''}</p>)}
+                  </details>
                 </header>
                 <ClientJobPreview
                   ownerWorkspace
+                  ownerSheet={sheet}
                   manifest={detail.manifest}
                   assets={detail.assets}
                   urls={urls}
@@ -623,12 +632,12 @@ export default function ClientJobs({ auth, builderRef, hidden, onSignIn }) {
                 <footer className="client-owner-export">
                 <div className="client-owner-export-actions">
                 <label>
-                  {detail.manifest.mediaMode === 'continuous' ? 'Export roll job' : 'Export sheet'}
+                  {detail.manifest.mediaMode === 'continuous' ? 'Export roll job' : 'Preview & export sheet'}
                   <select
                     aria-label={detail.manifest.mediaMode === 'continuous' ? 'Export roll job' : 'Export sheet'}
                     disabled={exporting}
                     value={sheet}
-                    onChange={(e) => setSheet(Number(e.target.value))}
+                    onChange={(e) => { setPreviewReady(false); setSheet(Number(e.target.value)); }}
                   >
                     {detail.manifest.sheets.map((s, i) => (
                       <option key={i} value={i}>

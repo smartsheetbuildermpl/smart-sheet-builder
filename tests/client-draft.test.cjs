@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { fixture, png } = require('./client-jobs.test.cjs');
+
+(async () => {
+  const f = await fixture();
+  try {
+    const logo = 'data:image/png;base64,' + png().toString('base64');
+    const token = await f.portal('basic', { logo, instructions:'Transparent PNG', shopContact:'Shop phone' });
+    const info = async () => (await f.pub.GET(f.req('/'), { params:{ token } })).json();
+    const profile = await info();
+    assert.equal(profile.logo,logo);
+    assert.equal(profile.instructions,'Transparent PNG');
+    assert.equal(profile.shopContact,'Shop phone');
+    assert(!JSON.stringify(profile).includes('notify@test.example'));
+    assert.equal(profile.canConfirm,true);
+    const key = process.env.RESEND_API_KEY;
+    delete process.env.RESEND_API_KEY;
+    assert.equal((await info()).canConfirm,false);
+    process.env.RESEND_API_KEY = key;
+    const draft = await f.call('create',token);
+    const call = (action,body) => f.call(action,token,draft.submission,body);
+    const other = await f.call('create',token);
+    const bytes = png(400,200);
+    const id = randomUUID();
+    const post = (action, body, session = draft.submission, headers = {}) =>
+      f.pub.POST(f.req('/?action=' + action,body,null,{'x-client-submission':session,...headers}),{ params:{token} });
+    const upload = data => post('upload',data,draft.submission,{'content-type':'image/png','x-upload-id':id,'x-file-name':'logo.png'});
+    assert.equal((await upload(bytes)).status,200);
+    assert.equal((await upload(bytes)).status,200);
+    assert.equal((await upload(png())).status,409);
+    const { job } = await call('resume');
+    assert.equal(job.assets.length,1);
+    assert.equal(job.assets[0].id,id);
+    assert.equal(job.expires_at,draft.job.expires_at);
+    assert(!('path' in job.assets[0]));
+    assert.equal((await post('draft-file',{id},other.submission)).status,404);
+    assert.equal((await post('draft-file',{id},'')).status,401);
+    const restored = await post('draft-file',{id});
+    assert.equal(restored.status,200);
+    assert.match(restored.headers.get('cache-control'),/no-store/);
+    assert.deepEqual(Buffer.from(await restored.arrayBuffer()),bytes);
+    const pending = randomUUID();
+    assert.equal((await call('upload-start',{id:pending,name:'front.png',bytes:5000000})).status,200);
+    assert.deepEqual((await call('resume')).pending,[{id:pending,name:'front.png'}]);
+    const details = { contact:'Client A',notes:'Keep proportions',quantities:[{id,qty:3}] };
+    assert.equal((await call('preview',details)).status,409);
+    assert.equal((await call('confirm',{revision:job.revision})).status,409);
+    assert.equal((await call('remove',{id:pending})).status,200);
+    const review = await call('preview',details);
+    assert.equal(review.status,200);
+    assert.equal((await call('confirm',{revision:review.job.revision})).status,200);
+    assert.equal((await post('draft-file',{id})).status,404);
+    const locked = await f.lib.jobs('get',{p_owner:f.users.basic.id,p_job:job.id});
+    assert.equal(locked.manifest.contact,details.contact);
+    assert.equal(locked.manifest.notes,details.notes);
+    assert.equal(f.emails.length,1);
+    await f.q("update client_jobs set expires_at=clock_timestamp()-interval '1 second' where id=$1",[other.job.id]);
+    assert.equal((await f.call('resume',token,other.submission)).status,410);
+    console.log('PASS: branding, email readiness, draft isolation, byte-identical restore, retries, pending uploads, contact/notes, confirmation and expiry.');
+  } finally { await f.close(); }
+})().catch(error=>{ console.error(error); process.exitCode=1; });

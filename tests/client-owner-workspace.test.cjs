@@ -17,7 +17,7 @@ const base=process.env.SMART_SHEET_TEST_URL||'http://localhost:3114';
       await f.q('update client_jobs set reference=$2,assets=$3,manifest=$4,quantity=$5,meters=$6 where id=$1',[old.id,name,JSON.stringify(assets),JSON.stringify(manifest),qty,manifest.meters]);
       return {...old,reference:name,assets,manifest,quantity:qty,meters:manifest.meters};
     }
-    const short=await job('Boracay — one meter',1),long=await job('Long roll — four copies',4),fixed=await job('Fixed sheet order',2,{...config,mediaMode:'fixed'});
+    const short=await job('Boracay — one meter',1),long=await job('Long roll — four copies',4),fixed=await job('Fixed sheet order',24,{...config,mediaMode:'fixed'});
     assert.equal(short.manifest.meters,1.004824);assert.deepEqual([short.manifest.sheets[0].widthPx,short.manifest.sheets[0].heightPx],[6900,11868]);
     for(let i=0;i<22;i++)await f.q('insert into client_jobs select (jsonb_populate_record(null::client_jobs,to_jsonb(j)||$2::jsonb)).* from client_jobs j where id=$1',[short.id,JSON.stringify({id:randomUUID(),reference:`Client project ${String(i+1).padStart(2,'0')}`})]);
     const snapshots=await f.one('select jsonb_agg(to_jsonb(j) order by id) data from client_jobs j');
@@ -102,6 +102,13 @@ const base=process.env.SMART_SHEET_TEST_URL||'http://localhost:3114';
     assert.equal(await page.getByLabel('Roll preview view',{exact:true}).count(),0,'owner Fit is the entire roll, not a meter-window selector');
     await page.screenshot({path:path.join(out,'many-submissions-long-roll.png')});
     await select(fixed.reference);assert.equal(await page.getByLabel('Sheet summary').count(),1);assert.equal(await page.getByLabel('Export sheet',{exact:true}).count(),1);
+    const selector = page.getByLabel('Export sheet',{exact:true});
+    assert.equal(await page.getByLabel('Preview sheet',{exact:true}).count(),0);
+    await selector.selectOption('1');
+    await page.getByText('Sheet 2 of '+fixed.manifest.sheets.length,{exact:true}).waitFor();
+    await page.waitForFunction(()=>document.querySelector('.client-owner-export-actions button:enabled'));
+    assert.equal(await selector.inputValue(),'1');
+    assert.match(await page.locator('.client-preview > p').innerText(),/^Sheet 2 ·/);
     await page.screenshot({path:path.join(out,'fixed-sheet-desktop.png')});
     await select(short.reference);
     for(const [width,height] of [[1024,650],[390,760],[375,667]]){

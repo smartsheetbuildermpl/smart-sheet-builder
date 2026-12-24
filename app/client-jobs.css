@@ -634,6 +634,10 @@
 .client-owner-submissions .client-submission-actions { grid-column:2; align-self:end; }
 .client-owner-submissions .client-submission-actions button { width:auto; font-size:11px; padding:5px 8px; }
 .client-owner-dialog .client-detail-panel { display:flex; flex-direction:column; align-self:stretch; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0; margin:0; border-radius:9px; }
+.client-job-notes { font-size: 12px; margin-top: 4px; }
+.client-job-notes summary, .portal-brand-editor summary { cursor: pointer; font-weight: 600; color: #006f73; }
+.client-job-notes p { white-space: pre-line; overflow-wrap: anywhere; }
+.portal-brand-editor textarea { box-sizing: border-box; width: 100%; border: 1px solid #b9ccd4; display: block; resize: vertical; }
 .client-owner-detail-header { flex:0 0 auto; padding:12px 14px 10px; border-bottom:1px solid #e2e8ea; }
 .client-owner-title { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .client-owner-title h2 { margin:0; font-size:17px; overflow-wrap:anywhere; }

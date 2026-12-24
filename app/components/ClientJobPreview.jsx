@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import PrintLayoutLoading from './PrintLayoutLoading';
 import { METER_LENGTH_IN } from '../lib/client-roll-layout';
 import OwnerPreviewViewport from './OwnerPreviewViewport';
-export default function ClientJobPreview({ manifest, assets, urls, onBusyChange, onReadyChange, ownerWorkspace = false }) {
+export default function ClientJobPreview({ manifest, assets, urls, onBusyChange, onReadyChange, ownerWorkspace = false, ownerSheet = 0 }) {
   const box = useRef(null),
     [error, setError] = useState(''),
     [stage, setStage] = useState('Preparing artwork…'),
     [sheetIndex, setSheetIndex] = useState(0),
     [attempt, setAttempt] = useState(0),
     [rollView, setRollView] = useState(0);
-  const selectedSheet = Math.min(sheetIndex, manifest.sheets.length - 1);
+  const selectedSheet = Math.min(ownerWorkspace ? ownerSheet : sheetIndex, manifest.sheets.length - 1);
   const roll = manifest.mediaMode === 'continuous' ? manifest.roll : null;
   // At most two meters per display window. This never slices the manifest or
   // original artwork; exports still receive the one continuous locked roll.
@@ -141,7 +141,6 @@ export default function ClientJobPreview({ manifest, assets, urls, onBusyChange,
       <section className="owner-layout-summary" aria-label={roll ? 'Roll usage estimate' : 'Sheet summary'}>
         {roll ? <><strong>Roll job · {roll.meters.toFixed(6)} m</strong><span>{roll.widthIn.toFixed(2)} × {roll.lengthIn.toFixed(2)} in · {roll.efficiency.toFixed(1)}% efficiency</span><small>{roll.fullMeters} full {roll.fullMeters === 1 ? 'meter' : 'meters'} + {roll.nextMeterPercent.toFixed(3)}% of the next meter. Meter lines are informational only.</small></>
           : <><strong>Sheet {selectedSheet + 1} of {manifest.sheets.length}</strong><span>{s.widthIn.toFixed(2)} × {s.heightIn.toFixed(2)} in</span></>}
-        {manifest.sheets.length > 1 && <label>Preview sheet<select aria-label="Preview sheet" value={selectedSheet} onChange={e => setSheetIndex(Number(e.target.value))}>{manifest.sheets.map((_, i) => <option key={i} value={i}>Sheet {i + 1} of {manifest.sheets.length}</option>)}</select></label>}
       </section>
       <OwnerPreviewViewport key={`${selectedSheet}:${manifest.mediaMode}:${s.widthPx}:${s.heightPx}`} width={Math.max(1, Math.round(s.widthPx * scale))} height={Math.max(1, Math.round(s.heightPx * scale))}>
         <div className="client-preview" ref={box} hidden={Boolean(stage || error)} aria-busy={Boolean(stage)} />
