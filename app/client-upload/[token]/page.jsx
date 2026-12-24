@@ -257,12 +257,12 @@ export default function ClientUpload({ params }) {
 
   function upload(files) {
     if (!files.length || busy || expired) return;
+    setDirty(true);
     if (files.length + Object.keys(uploadsRef.current).length > limits.maxFiles) {
       page.current?.scrollTo(0,0);
       setError('Select up to ' + limits.maxFiles + ' designs in total. No new files were added.');
       return;
     }
-    setDirty(true);
     setError(''); setErrorCode(''); setMessage('Preparing your designs for upload…');
     const entries = files.map((file) => {
       const id = `upload-${++uploadSerial.current}`, url = URL.createObjectURL(file);
@@ -324,9 +324,9 @@ export default function ClientUpload({ params }) {
     setSizes(current => {
       const next = { ...(current[asset.id] || { ...defaultDesignSize(asset), lockAspect: true }), [field]: value };
       const aspect = asset.crop.w / asset.crop.h;
-      if (field === 'lockAspect' && value && Number(next.widthIn) > 0) next.heightIn = Number((Number(next.widthIn) / aspect).toFixed(6));
+      if (field === 'lockAspect' && value && Number(next.widthIn) > 0) next.heightIn = Number(next.widthIn) / aspect;
       else if (next.lockAspect && field !== 'lockAspect' && Number(value) > 0) {
-        next[field === 'widthIn' ? 'heightIn' : 'widthIn'] = Number((field === 'widthIn' ? Number(value) / aspect : Number(value) * aspect).toFixed(6));
+        next[field === 'widthIn' ? 'heightIn' : 'widthIn'] = field === 'widthIn' ? Number(value) / aspect : Number(value) * aspect;
       }
       return { ...current, [asset.id]: next };
     });
